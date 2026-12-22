@@ -9,13 +9,16 @@ DATA_PATH = Path("data/portfolio.json")
 CACHE_PATH = Path("data/last_quotes.json")
 
 ASSETS = {
-    "XU030": {"name": "BIST 30 Endeksi", "group": "BIST30", "unit": "", "market": "bist", "yf": "%5EXU030.IS"},
-    "XU100": {"name": "BIST 100 Endeksi", "group": "BIST100", "unit": "", "market": "bist", "yf": "%5EXU100.IS"},
+    # Sadece Endeksler
+    "XU030": {"name": "BIST 30 Endeksi", "group": "INDEX", "unit": "", "market": "index", "yf": "%5EXU030.IS"},
+    "XU100": {"name": "BIST 100 Endeksi", "group": "INDEX", "unit": "", "market": "index", "yf": "%5EXU100.IS"},
+    # BIST 30 / BIST 100 Hisseleri
     "ASELS": {"name": "Aselsan", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "ASELS.IS"},
     "FROTO": {"name": "Ford Otosan", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "FROTO.IS"},
     "KCHOL": {"name": "Koç Holding", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "KCHOL.IS"},
     "THYAO": {"name": "Türk Hava Yolları", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "THYAO.IS"},
     "ISCTR": {"name": "İş Bankası (C)", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "ISCTR.IS"},
+    # Varlıklar (Altın S1 yok, kripto sadece BTC & ETH)
     "GRAM_ALTIN": {"name": "Gram Altın", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": None},
     "ONS_ALTIN": {"name": "Ons Altın", "group": "VARLIK", "unit": "$", "market": "gold", "yf": "GC%3DF"},
     "GRAM_GUMUS": {"name": "Gram Gümüş", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": None},
@@ -52,7 +55,7 @@ def is_market_open(market: str, now: datetime | None = None) -> bool:
     now = now or datetime.now(TR_TZ)
     if market == "crypto":
         return True
-    if market == "bist":
+    if market in ("bist", "index"):
         if now.weekday() > 4:
             return False
         mins = now.hour * 60 + now.minute
@@ -62,10 +65,15 @@ def is_market_open(market: str, now: datetime | None = None) -> bool:
 def load_state() -> dict:
     if not DATA_PATH.exists():
         DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-        state = {"favorites": ["XU030", "XU100", "GRAM_ALTIN", "ONS_ALTIN", "BTC", "ETH"], "alarms": [], "lots": {}, "realized_pnl": []}
+        state = {"favorites": [], "alarms": [], "lots": {}, "realized_pnl": []}
         save_state(state)
         return state
-    return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    state = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    state.setdefault("favorites", [])
+    state.setdefault("alarms", [])
+    state.setdefault("lots", {})
+    state.setdefault("realized_pnl", [])
+    return state
 
 def save_state(state: dict) -> None:
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +96,7 @@ def fetch_coingecko() -> dict[str, tuple[float, float]]:
         r = requests.get(
             "https://api.coingecko.com/api/v3/simple/price",
             params={"ids": "bitcoin,ethereum", "vs_currencies": "usd", "include_24hr_change": "true"},
-            timeout=6,
+            timeout=5,
             headers=HEADERS,
         )
         if r.status_code != 200:
@@ -106,7 +114,7 @@ def fetch_coingecko() -> dict[str, tuple[float, float]]:
 def fetch_yf_chart(ticker: str) -> tuple[float, float] | None:
     try:
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=5d&interval=1d"
-        r = requests.get(url, timeout=6, headers=HEADERS)
+        r = requests.get(url, timeout=5, headers=HEADERS)
         if r.status_code != 200:
             return None
         meta = r.json().get("chart", {}).get("result", [{}])[0].get("meta", {})
