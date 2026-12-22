@@ -5,7 +5,12 @@ from engine import (
     fifo_summary, preview_fifo_sell, apply_fifo_sell
 )
 
-st.set_page_config(page_title="UGLUYATIRIM", page_icon="📈", layout="centered", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="UGLUYATIRIM",
+    page_icon="📈",
+    layout="centered",
+    initial_sidebar_state="collapsed"
+)
 
 MENUS = ["Favorilerim", "BIST 100", "BIST 30", "Endeksler", "Varlıklar", "Elimdekiler"]
 if "menu" not in st.session_state:
@@ -31,17 +36,23 @@ def asset_modal(sym: str):
     base = q["price"]
     fig = go.Figure(data=[go.Candlestick(
         x=["T-4", "T-3", "T-2", "T-1", "Şimdi"],
-        open=[base*0.985, base*0.992, base*0.988, base*0.996, base],
-        high=[base*1.012, base*1.018, base*1.011, base*1.02, base*1.006],
-        low=[base*0.975, base*0.982, base*0.978, base*0.99, base*0.994],
-        close=[base*0.992, base*0.988, base*0.996, base, base],
+        open=[base * 0.985, base * 0.992, base * 0.988, base * 0.996, base],
+        high=[base * 1.012, base * 1.018, base * 1.011, base * 1.02, base * 1.006],
+        low=[base * 0.975, base * 0.982, base * 0.978, base * 0.99, base * 0.994],
+        close=[base * 0.992, base * 0.988, base * 0.996, base, base],
     )])
     fig.update_layout(height=250, margin=dict(l=6, r=6, t=16, b=6))
     st.plotly_chart(fig, use_container_width=True)
 
     target = st.number_input("Alarm Hedefi", value=float(round(base * 1.01, 2)), step=0.05, key=f"dlg_al_{sym}")
     if st.button("Alarm Kur", use_container_width=True):
-        state["alarms"].append({"symbol": sym, "target": target, "direction": ">=", "active": True, "triggered": False})
+        state["alarms"].append({
+            "symbol": sym,
+            "target": target,
+            "direction": ">=",
+            "active": True,
+            "triggered": False
+        })
         save_state(state)
         st.success("Alarm kaydedildi.")
 
@@ -66,7 +77,7 @@ for sym, lots in state.get("lots", {}).items():
 top1, top2 = st.columns([3, 1])
 top1.markdown(
     f"<div class='num'><span style='font-size:20px;font-weight:700'>₺{realized_total + unrealized_total:,.2f}</span> "
-    f"<span class='{'pos' if realized_total>=0 else 'neg'}'>Gerçekleşen {realized_total:+,.2f}₺</span><br>"
+    f"<span class='{'pos' if realized_total >= 0 else 'neg'}'>Gerçekleşen {realized_total:+,.2f}₺</span><br>"
     f"<span style='font-size:12px;color:#6b7280'>Açık K/Z: {unrealized_total:+,.2f}₺ · {menu}</span></div>",
     unsafe_allow_html=True
 )
@@ -74,7 +85,6 @@ if top2.button("Yenile", use_container_width=True):
     st.cache_data.clear()
     st.rerun()
 
-# Menü şeridi (Streamlit butonları — sayfa sıfırlamaz)
 m_cols = st.columns(3)
 for idx, m in enumerate(MENUS):
     if m_cols[idx % 3].button(m, key=f"m_{m}", type="primary" if menu == m else "secondary", use_container_width=True):
@@ -104,7 +114,13 @@ def render_rows(symbols):
             save_state(state)
             st.rerun()
         if c_al.button("🔔", key=f"a_{sym}"):
-            state["alarms"].append({"symbol": sym, "target": round(q["price"]*1.01, 2), "direction": ">=", "active": True, "triggered": False})
+            state["alarms"].append({
+                "symbol": sym,
+                "target": round(q["price"] * 1.01, 2),
+                "direction": ">=",
+                "active": True,
+                "triggered": False
+            })
             save_state(state)
             st.toast(f"{sym} alarmı eklendi")
         if c_ch.button("📈", key=f"c_{sym}"):
@@ -154,50 +170,4 @@ elif menu == "Elimdekiler":
         s = fifo_summary(lots, q["price"])
         st.write(f"**{sym}** · {s['qty']:.0f} lot · Ort ₺{s['avg_cost']:.2f} · Açık K/Z: {s['unrealized']:+,.2f}₺")
         st.caption(f"FIFO Satış Önizleme (10 lot): {preview_fifo_sell(lots, min(10.0, s['qty']), q['price']):+,.2f}₺")
- in ("Endeksler", "Varlıklar"):
-    render_list(["XU100", "XU030", "GRAM_ALTIN", "ONS_ALTIN", "GRAM_GUMUS", "ONS_GUMUS", "BRENT", "USDTRY", "EURTRY", "BTC", "ETH"], menu)
-elif menu == "Elimdekiler":
-    bist_syms = [k for k, v in ASSETS.items() if v["market"] == "bist"]
-    with st.form("trade_form"):
-        sym = st.selectbox("Hisse", bist_syms)
-        side = st.radio("İşlem", ["Al", "Sat"], horizontal=True)
-        qty = st.number_input("Lot", min_value=1.0, step=1.0, value=10.0)
-        price = st.number_input("Fiyat", min_value=0.01, value=float(quotes[sym]["price"]))
-        if st.form_submit_button("Kaydet", use_container_width=True):
-            lots = state["lots"].setdefault(sym, [])
-            if side == "Al":
-                lots.append({"qty": qty, "price": price, "date": "2026-12-22"})
-            else:
-                new_lots, pnl = apply_fifo_sell(lots, qty, price)
-                state["lots"][sym] = new_lots
-                state["realized_pnl"].append({"symbol": sym, "pnl": pnl, "closed_at": "2026-12-22"})
-            save_state(state)
-            st.rerun()
 
-    for sym, lots in list(state["lots"].items()):
-        if not lots or sym not in quotes:
-            continue
-        q = quotes[sym]
-        s = fifo_summary(lots, q["price"])
-        st.markdown(
-            f'<div class="ug-row num"><div class="ug-ico">{sym[:3]}</div>'
-            f'<div class="ug-meta"><div class="ug-sym">{sym} · {s["qty"]:.0f} lot</div>'
-            f'<div class="ug-px">Ort ₺{s["avg_cost"]:.2f} · G %{q["day_pct"]:+.2f} · H %{q["week_pct"]:+.2f}</div></div>'
-            f'<div class="ug-chg {"pos" if s["unrealized"]>=0 else "neg"}">{s["unrealized"]:+,.0f}₺</div></div>',
-            unsafe_allow_html=True
-        )
-        st.caption(f"FIFO Satış Önizleme (10 lot): {preview_fifo_sell(lots, min(10.0, s['qty']), q['price']):+,.2f} ₺")
-
-    st.markdown('<div class="ug-sec"><span>Kapanan Pozisyonlar</span></div>', unsafe_allow_html=True)
-    for r in state["realized_pnl"]:
-        st.markdown(f'<div class="ug-row num"><div class="ug-meta"><b>{r["symbol"]}</b> · {r["closed_at"]}</div><div class="ug-chg pos">{r["pnl"]:+,.2f} ₺</div></div>', unsafe_allow_html=True)
-
-st.markdown(f"""
-<div class="ug-bottom">
-  <a class="ug-tab {'active' if menu=='Favorilerim' else ''}" href="?menu=Favorilerim" target="_self">Favoriler</a>
-  <a class="ug-tab {'active' if menu=='BIST 100' else ''}" href="?menu=BIST 100" target="_self">BIST 100</a>
-  <a class="ug-tab {'active' if menu=='Varlıklar' else ''}" href="?menu=Varlıklar" target="_self">Varlıklar</a>
-  <a class="ug-tab {'active' if menu=='Elimdekiler' else ''}" href="?menu=Elimdekiler" target="_self">Elimdekiler</a>
-</div>
-""", unsafe_allow_html=True)
-a
