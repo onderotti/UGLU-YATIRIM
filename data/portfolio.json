@@ -1,0 +1,15 @@
+{
+  "favorites": ["XU030", "XU100", "GRAM_ALTIN", "ONS_ALTIN", "ASELS", "FROTO", "BTC", "ETH"],
+  "alarms": [
+    {"symbol": "ASELS", "target": 360.25, "direction": ">=", "active": true, "triggered": false}
+  ],
+  "lots": {
+    "ASELS": [
+      {"qty": 100, "price": 302.0, "date": "2026-10-12"},
+      {"qty": 50, "price": 351.2, "date": "2026-11-20"}
+    ]
+  },
+  "realized_pnl": [
+    {"symbol": "DOHOL", "pnl": 4310.0, "closed_at": "2026-11-05"}
+  ]
+}
