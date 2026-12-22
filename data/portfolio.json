@@ -1,5 +1,5 @@
 {
-  "favorites": ["XU030", "XU100", "GRAM_ALTIN", "ONS_ALTIN", "ASELS", "FROTO", "BTC", "ETH"],
+  "favorites": [],
   "alarms": [
     {"symbol": "ASELS", "target": 360.25, "direction": ">=", "active": true, "triggered": false}
   ],
