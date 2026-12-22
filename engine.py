@@ -8,45 +8,107 @@ TR_TZ = ZoneInfo("Europe/Istanbul")
 DATA_PATH = Path("data/portfolio.json")
 CACHE_PATH = Path("data/last_quotes.json")
 
-ASSETS = {
-    # Sadece Endeksler
-    "XU030": {"name": "BIST 30 Endeksi", "group": "INDEX", "unit": "", "market": "index", "yf": "%5EXU030.IS"},
-    "XU100": {"name": "BIST 100 Endeksi", "group": "INDEX", "unit": "", "market": "index", "yf": "%5EXU100.IS"},
-    # BIST 30 / BIST 100 Hisseleri
-    "ASELS": {"name": "Aselsan", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "ASELS.IS"},
-    "FROTO": {"name": "Ford Otosan", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "FROTO.IS"},
-    "KCHOL": {"name": "Koç Holding", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "KCHOL.IS"},
-    "THYAO": {"name": "Türk Hava Yolları", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "THYAO.IS"},
-    "ISCTR": {"name": "İş Bankası (C)", "group": "BIST30", "unit": "₺", "market": "bist", "yf": "ISCTR.IS"},
-    # Varlıklar (Altın S1 yok, kripto sadece BTC & ETH)
-    "GRAM_ALTIN": {"name": "Gram Altın", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": None},
-    "ONS_ALTIN": {"name": "Ons Altın", "group": "VARLIK", "unit": "$", "market": "gold", "yf": "GC%3DF"},
-    "GRAM_GUMUS": {"name": "Gram Gümüş", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": None},
-    "ONS_GUMUS": {"name": "Ons Gümüş", "group": "VARLIK", "unit": "$", "market": "gold", "yf": "SI%3DF"},
-    "BRENT": {"name": "Brent Petrol", "group": "VARLIK", "unit": "$", "market": "gold", "yf": "BZ%3DF"},
-    "USDTRY": {"name": "USD/TRY", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": "USDTRY%3DX"},
-    "EURTRY": {"name": "EUR/TRY", "group": "VARLIK", "unit": "₺", "market": "gold", "yf": "EURTRY%3DX"},
-    "BTC": {"name": "Bitcoin", "group": "VARLIK", "unit": "$", "market": "crypto", "yf": "cg:bitcoin"},
-    "ETH": {"name": "Ethereum", "group": "VARLIK", "unit": "$", "market": "crypto", "yf": "cg:ethereum"},
+BIST30_SYMBOLS = [
+    "AEFES", "AKBNK", "ALARK", "ARCLK", "ASELS", "ASTOR", "BIMAS", "BRSAN",
+    "CIMSA", "DOAS", "EKGYO", "ENKAI", "EREGL", "FROTO", "GARAN", "GUBRF",
+    "HEKTS", "ISCTR", "KCHOL", "KONTR", "KRDMD", "MGROS", "ODAS", "OYAKC",
+    "PETKM", "PGSUS", "SAHOL", "SASA", "SISE", "TAVHL", "TCELL", "THYAO",
+    "TOASO", "TTKOM", "TUPRS", "ULKER", "VAKBN", "VESTL", "YKBNK", "ZOREN",
+][:30]
+
+BIST100_EXTRA = [
+    "A1CAP", "ADEL", "AGHOL", "AHGAZ", "AKFGY", "AKFYE", "AKSA", "AKSEN",
+    "ALFAS", "ALTNY", "ANSGR", "ASUZU", "AYDEM", "BAGFS", "BASGZ", "BERA",
+    "BIENY", "BIOEN", "BOBET", "BRYAT", "BTCIM", "BUCIM", "CANTE", "CCOLA",
+    "CLEBI", "CVKMD", "CWENE", "DOHOL", "ECILC", "ECZYT", "EGEEN", "ENERY",
+    "ENJSA", "EUPWR", "EUREN", "FENER", "GENIL", "GESAN", "GLYHO", "GSDHO",
+    "GSRAY", "GWIND", "HALKB", "HEKTS_X", "HLGYO", "HTTBT", "HUNER", "IMASM",
+    "INDES", "INFO", "IPEKE", "ISDMR", "ISFIN", "ISGYO", "ISMEN", "IZMDC",
+    "KARSN", "KAYSE", "KCAER", "KLSER", "KMPUR", "KOZAA", "KOZAL", "KRVGD",
+    "KTSKR", "KZBGY", "LIDER", "MAVI", "MIATK", "MPARK", "OBAMS", "OTKAR",
+    "OWNSA", "PATEK", "PASEU", "PSGYO", "QUAGR", "REEDR", "RYSAS", "SDTTR",
+    "SMRTG", "SNGYO", "SOKM", "TABGD", "TARKM", "TATEN", "TKFEN", "TMSN",
+    "TNZTP", "TRGYO", "TSKB", "TTRAK", "TUKAS", "TURSG", "UFUK", "VERUS",
+    "VESBE", "YATAS", "YEOTK", "YYLGD",
+]
+
+# Tam 100 hisseli BIST 100 kümesi (ilk 30 BIST 30 ile aynı)
+_seen = set()
+BIST100_SYMBOLS = []
+for s in BIST30_SYMBOLS + BIST100_EXTRA:
+    clean = s.replace("_X", "")
+    if clean not in _seen:
+        _seen.add(clean)
+        BIST100_SYMBOLS.append(clean)
+    if len(BIST100_SYMBOLS) == 100:
+        break
+
+INDEX_SYMBOLS = {
+    "XU100": "BIST 100",
+    "XU030": "BIST 30",
+    "XU050": "BIST 50",
+    "XUTUM": "BIST Tüm",
+    "XK100": "BIST Katılım 100",
+    "XK050": "BIST Katılım 50",
+    "XK030": "BIST Katılım 30",
+    "XBANK": "BIST Banka",
+    "XUSIN": "BIST Sınai",
+    "XHIZM": "BIST Hizmetler",
+    "XMALI": "BIST Mali",
+    "XUTEK": "BIST Teknoloji",
+    "XGMYO": "BIST GYO",
+    "XHOLD": "BIST Holding ve Yatırım",
+    "XKMYA": "BIST Kimya, Petrol, Plastik",
+    "XMANA": "BIST Ana Metal",
+    "XULAS": "BIST Ulaştırma",
+    "XSPOR": "BIST Spor",
+    "XSGRT": "BIST Sigorta",
+    "XILTM": "BIST İletişim",
+    "XGIDA": "BIST Gıda, İçecek",
+    "XTAST": "BIST Taş, Toprak",
+    "XTRZM": "BIST Turizm",
+    "XELKT": "BIST Elektrik",
+    "XAKUR": "BIST Kurumsal Yönetim",
+    "XSRDK": "BIST Sürdürülebilirlik",
+    "XTEMT": "BIST Temettü",
+    "XTMTU": "BIST Temettü 25",
 }
 
-FALLBACK_PRICES = {
-    "XU030": (13855.29, -1.42, -4.10),
-    "XU100": (10929.59, -1.52, -3.85),
-    "ASELS": (360.25, 0.49, 3.10),
-    "FROTO": (61.00, -3.48, -5.20),
-    "KCHOL": (178.20, -1.71, -2.40),
-    "THYAO": (312.00, 1.15, 2.80),
-    "ISCTR": (11.23, -1.66, -2.10),
-    "GRAM_ALTIN": (3125.40, 0.85, 2.15),
-    "ONS_ALTIN": (2634.10, -0.24, 0.90),
-    "GRAM_GUMUS": (36.80, 0.40, 1.60),
-    "ONS_GUMUS": (31.10, -0.15, 0.70),
-    "BRENT": (73.40, -0.60, -1.20),
-    "USDTRY": (35.18, 0.19, 0.55),
-    "EURTRY": (36.84, 0.31, 0.72),
-    "BTC": (96420.0, 1.72, 6.40),
-    "ETH": (3412.0, -0.58, 3.20),
+VARLIK_META = {
+    "GRAM_ALTIN": ("Gram Altın", "₺", "gold", None),
+    "ONS_ALTIN": ("Ons Altın", "$", "gold", "GC%3DF"),
+    "GRAM_GUMUS": ("Gram Gümüş", "₺", "gold", None),
+    "ONS_GUMUS": ("Ons Gümüş", "$", "gold", "SI%3DF"),
+    "BRENT": ("Brent Petrol", "$", "gold", "BZ%3DF"),
+    "USDTRY": ("USD/TRY", "₺", "gold", "USDTRY%3DX"),
+    "EURTRY": ("EUR/TRY", "₺", "gold", "EURTRY%3DX"),
+    "BTC": ("Bitcoin", "$", "crypto", "cg:bitcoin"),
+    "ETH": ("Ethereum", "$", "crypto", "cg:ethereum"),
+}
+
+ASSETS: dict[str, dict] = {}
+for sym, name in INDEX_SYMBOLS.items():
+    ASSETS[sym] = {"name": name, "lists": ["INDEX"], "unit": "", "market": "index", "yf": f"%5E{sym}.IS"}
+
+for sym in BIST100_SYMBOLS:
+    lists = ["BIST100"] + (["BIST30"] if sym in BIST30_SYMBOLS else [])
+    ASSETS[sym] = {"name": sym, "lists": lists, "unit": "₺", "market": "bist", "yf": f"{sym}.IS"}
+
+for sym, (name, unit, market, yf_t) in VARLIK_META.items():
+    ASSETS[sym] = {"name": name, "lists": ["VARLIK"], "unit": unit, "market": market, "yf": yf_t}
+
+FALLBACK_BASE = {
+    "XU100": (10929.59, -1.52),
+    "XU030": (13855.29, -1.42),
+    "GRAM_ALTIN": (3125.40, 0.85),
+    "ONS_ALTIN": (2634.10, -0.24),
+    "GRAM_GUMUS": (36.80, 0.40),
+    "ONS_GUMUS": (31.10, -0.15),
+    "BRENT": (73.40, -0.60),
+    "USDTRY": (35.18, 0.19),
+    "EURTRY": (36.84, 0.31),
+    "BTC": (96420.0, 1.72),
+    "ETH": (3412.0, -0.58),
 }
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -114,7 +176,7 @@ def fetch_coingecko() -> dict[str, tuple[float, float]]:
 def fetch_yf_chart(ticker: str) -> tuple[float, float] | None:
     try:
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=5d&interval=1d"
-        r = requests.get(url, timeout=5, headers=HEADERS)
+        r = requests.get(url, timeout=4, headers=HEADERS)
         if r.status_code != 200:
             return None
         meta = r.json().get("chart", {}).get("result", [{}])[0].get("meta", {})
@@ -127,15 +189,19 @@ def fetch_yf_chart(ticker: str) -> tuple[float, float] | None:
         return None
     return None
 
-def get_quotes() -> dict:
+def get_quotes(symbols: list[str] | None = None) -> dict:
     now = datetime.now(TR_TZ)
     cache = load_cache()
-    cg = fetch_coingecko()
+    target_syms = symbols if symbols is not None else list(ASSETS.keys())
+    cg = fetch_coingecko() if any(s in ("BTC", "ETH") for s in target_syms) else {}
     yf_cache: dict[str, tuple[float, float] | None] = {}
-    out = {}
+    out = dict(cache)
     changed = False
 
-    for sym, meta in ASSETS.items():
+    for sym in target_syms:
+        if sym not in ASSETS:
+            continue
+        meta = ASSETS[sym]
         open_now = is_market_open(meta["market"], now)
         cached = cache.get(sym)
         price = day_pct = None
@@ -170,13 +236,11 @@ def get_quotes() -> dict:
                 price, day_pct = cached["price"], cached["day_pct"]
                 source = "cache"
             else:
-                price, day_pct, _ = FALLBACK_PRICES[sym]
+                price, day_pct = FALLBACK_BASE.get(sym, (100.0, 0.0))
 
-        week_pct = cached.get("week_pct", day_pct) if cached else day_pct
         entry = {
             "price": round(float(price), 4 if sym in ("USDTRY", "EURTRY") else 2),
             "day_pct": round(float(day_pct), 2),
-            "week_pct": round(float(week_pct), 2),
             "is_open": open_now,
             "status": "Canlı" if open_now else "Kapalı · Son Fiyat",
             "source": source,
@@ -192,34 +256,37 @@ def get_quotes() -> dict:
     return out
 
 def fifo_summary(lots: list[dict], current_price: float) -> dict:
-    total_qty = sum(l["qty"] for l in lots)
-    total_cost = sum(l["qty"] * l["price"] for l in lots)
+    total_qty = sum(int(l["qty"]) for l in lots)
+    total_cost = sum(int(l["qty"]) * float(l["price"]) for l in lots)
     avg_cost = (total_cost / total_qty) if total_qty else 0.0
     market_val = total_qty * current_price
     unrealized = market_val - total_cost
     return {"qty": total_qty, "avg_cost": avg_cost, "market_val": market_val, "unrealized": unrealized}
 
-def preview_fifo_sell(lots: list[dict], sell_qty: float, sell_price: float) -> float:
+def preview_fifo_sell(lots: list[dict], sell_qty: int, sell_price: float) -> float:
     rem, pnl = sell_qty, 0.0
     for l in lots:
         if rem <= 0:
             break
-        take = min(l["qty"], rem)
-        pnl += take * (sell_price - l["price"])
+        q = int(l["qty"])
+        take = min(q, rem)
+        pnl += take * (sell_price - float(l["price"]))
         rem -= take
     return pnl
 
-def apply_fifo_sell(lots: list[dict], sell_qty: float, sell_price: float) -> tuple[list[dict], float]:
+def apply_fifo_sell(lots: list[dict], sell_qty: int, sell_price: float) -> tuple[list[dict], float]:
     rem, pnl = sell_qty, 0.0
     new_lots = []
     for l in lots:
         if rem <= 0:
             new_lots.append(l)
             continue
-        take = min(l["qty"], rem)
-        pnl += take * (sell_price - l["price"])
-        left = l["qty"] - take
+        q = int(l["qty"])
+        take = min(q, rem)
+        pnl += take * (sell_price - float(l["price"]))
+        left = q - take
         if left > 0:
             new_lots.append({**l, "qty": left})
         rem -= take
     return new_lots, pnl
+
