@@ -57,10 +57,6 @@ st.markdown("""
     display: flex; justify-content: space-between; align-items: baseline;
     padding-bottom: 8px; border-bottom: 1px solid #eceef2; margin-bottom: 8px;
   }
-  .ug-row-box {
-    border: 1px solid #eceef2; border-radius: 12px;
-    padding: 8px 10px; margin-bottom: 8px; background: #fff;
-  }
   div.stButton > button[kind="primary"] { background: #f97316; border-color: #f97316; color: #fff; }
 </style>
 """, unsafe_allow_html=True)
@@ -81,20 +77,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# Menü: sarmalanabilir temiz şerit (ezilme veya sağa taşma yok)
-with st.container(horizontal=True):
-    for m in MENUS:
-        if st.button(m, key=f"menu_{m}", type="primary" if menu == m else "secondary"):
-            st.session_state.menu = m
-            st.session_state.selected_asset = None
-            st.rerun()
-
-# Tıklanan varlık detay kartı (yalnızca fiyat, değişim, mum grafiği ve alarm)
-sel = st.session_state.selected_asset
-if sel and sel in ASSETS and sel in quotes:
-    meta = ASSETS[sel]
-    q = quotes[sel]
-    # Menü: her Streamlit sürümünde çalışan 2x3 mobil düzen
+# Menü: 2x3 uyumlu mobil düzen
 row1 = st.columns(3)
 row2 = st.columns(3)
 all_cols = row1 + row2
@@ -103,6 +86,18 @@ for i, m in enumerate(MENUS):
         st.session_state.menu = m
         st.session_state.selected_asset = None
         st.rerun()
+
+# Tıklanan varlık detay kartı (sadece fiyat, değişim, mum grafiği ve alarm)
+sel = st.session_state.selected_asset
+if sel and sel in ASSETS and sel in quotes:
+    meta = ASSETS[sel]
+    q = quotes[sel]
+    with st.container(border=True):
+        top_l, top_r = st.columns([6, 1])
+        top_l.markdown(f"**{sel}** · {meta['name']} ({q['status']})")
+        if top_r.button("✕", key="close_detail"):
+            st.session_state.selected_asset = None
+            st.rerun()
         st.metric("Son Fiyat", f"{meta['unit']}{q['price']:,.2f}", f"%{q['day_pct']:+.2f}")
         tf = st.selectbox("Zaman Dilimi", ["1s", "4s", "1g", "1h"], key=f"tf_{sel}")
         base = q["price"]
