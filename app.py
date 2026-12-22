@@ -94,12 +94,15 @@ sel = st.session_state.selected_asset
 if sel and sel in ASSETS and sel in quotes:
     meta = ASSETS[sel]
     q = quotes[sel]
-    with st.container(border=True):
-        top_l, top_r = st.columns([6, 1])
-        top_l.markdown(f"**{sel}** · {meta['name']} ({q['status']})")
-        if top_r.button("✕", key="close_detail"):
-            st.session_state.selected_asset = None
-            st.rerun()
+    # Menü: her Streamlit sürümünde çalışan 2x3 mobil düzen
+row1 = st.columns(3)
+row2 = st.columns(3)
+all_cols = row1 + row2
+for i, m in enumerate(MENUS):
+    if all_cols[i].button(m, key=f"menu_{m}", type="primary" if menu == m else "secondary", use_container_width=True):
+        st.session_state.menu = m
+        st.session_state.selected_asset = None
+        st.rerun()
         st.metric("Son Fiyat", f"{meta['unit']}{q['price']:,.2f}", f"%{q['day_pct']:+.2f}")
         tf = st.selectbox("Zaman Dilimi", ["1s", "4s", "1g", "1h"], key=f"tf_{sel}")
         base = q["price"]
