@@ -12,7 +12,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-MENUS = ["Favorilerim", "Endeksler", "BIST 100", "BIST 30", "Varlıklar", "Elimdekiler"]
+MENUS = ["Favorilerim", "BIST 100", "BIST 30", "Endeksler", "Varlıklar", "Elimdekiler"]
 if "menu" not in st.session_state:
     st.session_state.menu = "Favorilerim"
 if "selected_asset" not in st.session_state:
@@ -24,19 +24,21 @@ menu = st.session_state.menu
 def symbols_for_menu(m: str) -> list[str]:
     if m == "Favorilerim":
         return [s for s in state["favorites"] if s in ASSETS]
-    if m == "Endeksler":
-        return [k for k, v in ASSETS.items() if "INDEX" in v["lists"]]
     if m == "BIST 100":
         return [k for k, v in ASSETS.items() if "BIST100" in v["lists"]]
     if m == "BIST 30":
         return [k for k, v in ASSETS.items() if "BIST30" in v["lists"]]
+    if m == "Endeksler":
+        return [k for k, v in ASSETS.items() if "INDEX" in v["lists"]]
     if m == "Varlıklar":
         return [k for k, v in ASSETS.items() if "VARLIK" in v["lists"]]
     return []
 
 active_syms = symbols_for_menu(menu)
 lot_syms = [s for s in state.get("lots", {}).keys() if s in ASSETS]
-fetch_syms = list(dict.fromkeys(active_syms + lot_syms + ([st.session_state.selected_asset] if st.session_state.selected_asset else [])))
+fetch_syms = list(dict.fromkeys(
+    active_syms + lot_syms + ([st.session_state.selected_asset] if st.session_state.selected_asset else [])
+))
 
 @st.cache_data(ttl=30, show_spinner=False)
 def cached_quotes(key_tuple: tuple[str, ...]):
@@ -47,36 +49,19 @@ quotes = cached_quotes(tuple(fetch_syms)) if fetch_syms else {}
 st.markdown("""
 <style>
   header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="collapsedControl"], #MainMenu, footer { display: none !important; }
-  .block-container { padding: 8px 8px 76px 8px !important; max-width: 430px !important; }
+  .block-container { padding: 10px 10px 72px 10px !important; max-width: 440px !important; }
   .num { font-variant-numeric: tabular-nums; }
   .pos { color: #15803d; font-weight: 700; }
   .neg { color: #dc2626; font-weight: 700; }
-  .ug-top {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 4px 10px; border-bottom: 1px solid #f1f3f5;
+  .ug-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 8px; border-bottom: 1px solid #eceef2; margin-bottom: 8px;
   }
-  .ug-nav {
-    display: flex; gap: 6px; overflow-x: auto; padding: 8px 0;
-    scrollbar-width: none;
-  }
-  .ug-nav::-webkit-scrollbar { display: none; }
-  div[data-testid="stHorizontalBlock"] {
-    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
-    align-items: center !important; gap: 5px !important;
-  }
-  div[data-testid="stHorizontalBlock"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
-  div[data-testid="stHorizontalBlock"] > div:not(:first-child) { flex: 0 0 42px !important; width: 42px !important; }
-  div.stButton > button {
-    border-radius: 10px; padding: 7px 9px; font-weight: 600;
-    text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .ug-row-box {
+    border: 1px solid #eceef2; border-radius: 12px;
+    padding: 8px 10px; margin-bottom: 8px; background: #fff;
   }
   div.stButton > button[kind="primary"] { background: #f97316; border-color: #f97316; color: #fff; }
-  .ug-bottom {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
-    max-width: 430px; margin: 0 auto;
-    background: #fff; border-top: 1px solid #e5e7eb;
-    display: flex; justify-content: space-around; padding: 7px 4px 9px;
-  }
 </style>
 """, unsafe_allow_html=True)
 
@@ -88,34 +73,34 @@ for sym, lots in state.get("lots", {}).items():
 
 pnl_cls = "pos" if (realized_total + unrealized_total) >= 0 else "neg"
 st.markdown(
-    f"<div class='ug-top num'>"
-    f"<div><span style='font-size:19px;font-weight:700'>₺{realized_total + unrealized_total:,.2f}</span> "
+    f"<div class='ug-header num'>"
+    f"<div><span style='font-size:20px;font-weight:700'>₺{realized_total + unrealized_total:,.2f}</span> "
     f"<span class='{pnl_cls}' style='font-size:12px'>Gerçekleşen {realized_total:+,.2f}₺</span></div>"
-    f"<span style='font-size:12px;color:#6b7280'>⏱ 🔔</span>"
+    f"<span style='font-size:12px;color:#6b7280'>{menu}</span>"
     f"</div>",
     unsafe_allow_html=True
 )
 
-# Yatay menü şeridi
-nav_cols = st.columns(len(MENUS))
-for i, m in enumerate(MENUS):
-    if nav_cols[i].button(m, key=f"nav_{m}", type="primary" if menu == m else "secondary"):
-        st.session_state.menu = m
-        st.session_state.selected_asset = None
-        st.rerun()
+# Menü: sarmalanabilir temiz şerit (ezilme veya sağa taşma yok)
+with st.container(horizontal=True):
+    for m in MENUS:
+        if st.button(m, key=f"menu_{m}", type="primary" if menu == m else "secondary"):
+            st.session_state.menu = m
+            st.session_state.selected_asset = None
+            st.rerun()
 
-# Tıklanan varlık detay kartı (sadece fiyat, değişim, grafik ve alarm)
+# Tıklanan varlık detay kartı (yalnızca fiyat, değişim, mum grafiği ve alarm)
 sel = st.session_state.selected_asset
 if sel and sel in ASSETS and sel in quotes:
     meta = ASSETS[sel]
     q = quotes[sel]
     with st.container(border=True):
-        c_title, c_close = st.columns([6, 1])
-        c_title.markdown(f"**{sel}** · {meta['name']}  <span style='font-size:11px;color:#6b7280'>({q['status']})</span>", unsafe_allow_html=True)
-        if c_close.button("✕", key="close_card"):
+        top_l, top_r = st.columns([6, 1])
+        top_l.markdown(f"**{sel}** · {meta['name']} ({q['status']})")
+        if top_r.button("✕", key="close_detail"):
             st.session_state.selected_asset = None
             st.rerun()
-        st.metric("Fiyat", f"{meta['unit']}{q['price']:,.2f}", f"%{q['day_pct']:+.2f}")
+        st.metric("Son Fiyat", f"{meta['unit']}{q['price']:,.2f}", f"%{q['day_pct']:+.2f}")
         tf = st.selectbox("Zaman Dilimi", ["1s", "4s", "1g", "1h"], key=f"tf_{sel}")
         base = q["price"]
         fig = go.Figure(data=[go.Candlestick(
@@ -127,10 +112,10 @@ if sel and sel in ASSETS and sel in quotes:
         )])
         fig.update_layout(height=220, margin=dict(l=6, r=6, t=12, b=6))
         st.plotly_chart(fig, use_container_width=True)
-        target = st.number_input("Alarm Hedefi", value=float(round(base * 1.01, 2)), step=0.05, key=f"al_val_{sel}")
-        if st.button("Alarm Kur", key=f"al_btn_{sel}", use_container_width=True):
+        target = st.number_input("Alarm Hedefi", value=float(round(base * 1.01, 2)), step=0.05, key=f"al_target_{sel}")
+        if st.button("Alarm Kur", key=f"al_save_{sel}", use_container_width=True):
             state["alarms"].append({
-                "symbol": sym if (sym := sel) else sel,
+                "symbol": sel,
                 "target": target,
                 "direction": ">=",
                 "active": True,
@@ -148,44 +133,47 @@ def render_rows(symbols: list[str], empty_msg: str):
         q = quotes.get(sym, {"price": 0.0, "day_pct": 0.0, "status": ""})
         is_fav = sym in state["favorites"]
         sign = "+" if q["day_pct"] >= 0 else ""
-        label = f"{sym}   {meta['unit']}{q['price']:,.2f}   {sign}{q['day_pct']:.2f}%"
-        c_row, c_fav, c_al = st.columns([6, 1, 1])
-        if c_row.button(label, key=f"row_{sym}", use_container_width=True):
-            st.session_state.selected_asset = sym
-            st.rerun()
-        if c_fav.button("★" if is_fav else "☆", key=f"fav_{sym}"):
-            if is_fav:
-                state["favorites"].remove(sym)
-            else:
-                state["favorites"].append(sym)
-            save_state(state)
-            st.rerun()
-        if c_al.button("🔔", key=f"al_{sym}"):
-            state["alarms"].append({
-                "symbol": sym,
-                "target": round(q["price"] * 1.01, 2),
-                "direction": ">=",
-                "active": True,
-                "triggered": False,
-            })
-            save_state(state)
-            st.toast(f"{sym} alarmı eklendi")
+        pct_cls = "pos" if q["day_pct"] >= 0 else "neg"
+        with st.container(border=True):
+            left, right = st.columns([4.5, 1.5])
+            if left.button(f"{sym} · {meta['unit']}{q['price']:,.2f}", key=f"open_{sym}", use_container_width=True):
+                st.session_state.selected_asset = sym
+                st.rerun()
+            right.markdown(f"<div class='num {pct_cls}' style='text-align:right;padding-top:6px'>{sign}{q['day_pct']:.2f}%</div>", unsafe_allow_html=True)
+            b1, b2 = st.columns(2)
+            if b1.button("★ Favoride" if is_fav else "☆ Favoriye Ekle", key=f"fav_{sym}", use_container_width=True):
+                if is_fav:
+                    state["favorites"].remove(sym)
+                else:
+                    state["favorites"].append(sym)
+                save_state(state)
+                st.rerun()
+            if b2.button("🔔 Alarm", key=f"al_{sym}", use_container_width=True):
+                state["alarms"].append({
+                    "symbol": sym,
+                    "target": round(q["price"] * 1.01, 2),
+                    "direction": ">=",
+                    "active": True,
+                    "triggered": False,
+                })
+                save_state(state)
+                st.toast(f"{sym} alarmı eklendi")
 
 if menu == "Favorilerim":
-    render_rows(state["favorites"], "Favorilerim boş. Diğer listelerden ☆ ile ekleyebilirsin.")
+    render_rows(state["favorites"], "Favorilerim boş. Diğer sekmelerden favoriye ekleyebilirsin.")
     if state["favorites"]:
-        with st.expander("↕️ Favori Sıralamasını Düzenle"):
+        with st.expander("↕️ Favori Sıralamasını Değiştir"):
             order = st.multiselect("Sıra", list(ASSETS.keys()), default=[s for s in state["favorites"] if s in ASSETS])
             if st.button("Sırayı Kaydet", use_container_width=True):
                 state["favorites"] = order
                 save_state(state)
                 st.rerun()
-elif menu == "Endeksler":
-    render_rows(active_syms, "Endeks bulunamadı.")
 elif menu == "BIST 100":
     render_rows(active_syms, "BIST 100 listesi boş.")
 elif menu == "BIST 30":
     render_rows(active_syms, "BIST 30 listesi boş.")
+elif menu == "Endeksler":
+    render_rows(active_syms, "Endeks bulunamadı.")
 elif menu == "Varlıklar":
     render_rows(active_syms, "Varlık bulunamadı.")
 elif menu == "Elimdekiler":
@@ -218,4 +206,3 @@ elif menu == "Elimdekiler":
     st.markdown("#### Kapanan Pozisyonlar")
     for r in state.get("realized_pnl", []):
         st.write(f"- **{r['symbol']}**: {float(r['pnl']):+,.2f}₺ ({r['closed_at']})")
-
