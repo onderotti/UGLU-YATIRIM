@@ -317,7 +317,10 @@ def render_detail(sym):
         st.markdown(f'<div class="detail-title-wrap"><div class="detail-sym">{sym}</div><div class="detail-name">{info["name"]}</div></div>', unsafe_allow_html=True)
     with c_fav:
         if st.button("★ Favori" if is_fav else "☆ Ekle", type="primary" if is_fav else "secondary", use_container_width=True):
-            state["favorites"].remove(sym) if is_fav else state["favorites"].append(sym)
+            if is_fav:
+                state["favorites"].remove(sym)
+            else:
+                state["favorites"].append(sym)
             save_state(state)
             st.rerun()
 
@@ -395,5 +398,4 @@ def render_detail(sym):
         with st.form(f"alert_{sym}"):
             target = st.number_input("Hedef Fiyat", min_value=0.0, value=float(round(q["price"] * 1.03, 2)) if q["price"] else 100.0, step=0.1)
             pct = st.number_input("Yakınlık Payı (%)", min_value=0.1, max_value=10.0, value=1.0, step=0.1)
-            if st.form_submit_button("Alarmı Kaydet", use_container_width=True):
-          
+            if st.form_submit_button("Alarmı 
