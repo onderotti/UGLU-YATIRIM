@@ -23,7 +23,7 @@ st.set_page_config(
 )
 
 IST = ZoneInfo("Europe/Istanbul")
-DATA_FILE = "portfolio_state.json"
+DATA_FILE = "data/portfolio_state.json"
 
 st.markdown(
     """
@@ -38,29 +38,47 @@ st.markdown(
     .stApp { background-color: #FFFFFF; }
     .block-container {
         max-width: 480px;
-        padding: 0.75rem 0.9rem 2.5rem 0.9rem;
+        padding: 0.65rem 0.85rem 2.5rem 0.85rem;
     }
-    /* Üst bar ve portföy özet kartı */
+    /* Radio / accent turuncu */
+    div[role="radiogroup"] label[data-checked="true"] > div:first-child {
+        border-color: #F97316 !important;
+        background-color: #F97316 !important;
+    }
     .top-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 4px 0 8px 0;
+        gap: 8px;
     }
     .brand-title {
-        font-size: 1.25rem;
+        font-size: 1.2rem;
         font-weight: 700;
         letter-spacing: -0.02em;
         color: #111827;
     }
     .market-pill {
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         font-weight: 600;
         padding: 3px 8px;
         border-radius: 999px;
+        white-space: nowrap;
     }
     .pill-open { background: #ECFDF5; color: #059669; }
     .pill-closed { background: #F3F4F6; color: #6B7280; }
+
+    .detail-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 0 6px 0;
+        border-bottom: 1px solid #F3F4F6;
+    }
+    .detail-title-wrap { text-align: center; flex: 1; min-width: 0; }
+    .detail-sym { font-size: 1rem; font-weight: 700; color: #111827; line-height: 1.1; }
+    .detail-name { font-size: 0.72rem; color: #6B7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .pnl-card {
         background: #F9FAFB;
@@ -69,13 +87,12 @@ st.markdown(
         padding: 12px 14px;
         margin-bottom: 10px;
     }
-    .pnl-label { font-size: 0.75rem; color: #6B7280; font-weight: 500; }
-    .pnl-value { font-size: 1.35rem; font-weight: 700; color: #111827; }
+    .pnl-label { font-size: 0.74rem; color: #6B7280; font-weight: 500; }
+    .pnl-value { font-size: 1.3rem; font-weight: 700; color: #111827; }
     .pos { color: #059669 !important; font-weight: 600; }
     .neg { color: #DC2626 !important; font-weight: 600; }
     .neu { color: #6B7280 !important; font-weight: 600; }
 
-    /* Kompakt varlık satırı (ekranda 5-6 varlık) */
     .asset-row {
         display: flex;
         justify-content: space-between;
@@ -83,12 +100,41 @@ st.markdown(
         padding: 9px 2px;
         border-bottom: 1px solid #F3F4F6;
     }
-    .asset-sym { font-size: 0.95rem; font-weight: 700; color: #111827; line-height: 1.15; }
+    .asset-sym { font-size: 0.94rem; font-weight: 700; color: #111827; line-height: 1.15; }
     .asset-name { font-size: 0.72rem; color: #6B7280; }
-    .asset-price { font-size: 0.95rem; font-weight: 700; color: #111827; text-align: right; }
-    .asset-chg { font-size: 0.75rem; font-weight: 600; text-align: right; }
+    .asset-price { font-size: 0.94rem; font-weight: 700; color: #111827; text-align: right; }
+    .asset-chg { font-size: 0.74rem; font-weight: 600; text-align: right; }
 
-    /* Basılı tutunca açılan bilgi ipucu (tooltip) */
+    .stat-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 6px 0 10px 0;
+    }
+    .stat-box {
+        background: #F9FAFB;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 8px 10px;
+    }
+    .stat-k { font-size: 0.72rem; color: #6B7280; font-weight: 600; }
+    .stat-v { font-size: 0.95rem; font-weight: 700; color: #111827; margin-top: 2px; }
+
+    .ta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .ta-cell {
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: #FFFFFF;
+    }
+    .ta-lbl { font-size: 0.7rem; color: #6B7280; }
+    .ta-val { font-size: 0.92rem; font-weight: 700; color: #111827; margin-top: 2px; }
+
     .tip-wrap {
         position: relative;
         display: inline-flex;
@@ -100,9 +146,9 @@ st.markdown(
         display: inline-flex;
         justify-content: center;
         align-items: center;
-        width: 15px;
-        height: 15px;
-        font-size: 10px;
+        width: 14px;
+        height: 14px;
+        font-size: 9px;
         border-radius: 50%;
         border: 1px solid #9CA3AF;
         color: #6B7280;
@@ -112,12 +158,12 @@ st.markdown(
         visibility: hidden;
         opacity: 0;
         position: absolute;
-        bottom: 130%;
+        bottom: 135%;
         left: 0;
         width: 210px;
         background: #111827;
         color: #FFFFFF;
-        font-size: 0.7rem;
+        font-size: 0.69rem;
         line-height: 1.35;
         padding: 7px 9px;
         border-radius: 8px;
@@ -131,7 +177,6 @@ st.markdown(
         opacity: 1;
     }
 
-    /* Turuncu favori / aksiyon vurgusu */
     div.stButton > button[kind="primary"] {
         background-color: #F97316 !important;
         border-color: #F97316 !important;
@@ -141,8 +186,9 @@ st.markdown(
     }
     div.stButton > button {
         border-radius: 10px !important;
-        font-size: 0.8rem !important;
-        padding: 0.35rem 0.6rem !important;
+        font-size: 0.78rem !important;
+        padding: 0.32rem 0.55rem !important;
+        white-space: nowrap !important;
     }
     </style>
     """,
@@ -214,27 +260,29 @@ for k, (n, t, c) in ASSETS.items():
 def default_state():
     return {
         "favorites": [],
-        "lots": {},        # {"THYAO": [{"qty": 10, "price": 295.0, "date": "2026-12-23"}]}
-        "realized_pnl": {},  # {"THYAO": 0.0}
-        "alerts": [],      # [{"sym": "THYAO", "target": 320.0, "pct": 1.0, "active": True}]
+        "lots": {},
+        "realized_pnl": {},
+        "alerts": [],
     }
 
 
 def load_state():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            for k, v in default_state().items():
-                data.setdefault(k, v)
-            return data
-        except Exception:
-            pass
+    for path in (DATA_FILE, "portfolio_state.json"):
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                for k, v in default_state().items():
+                    data.setdefault(k, v)
+                return data
+            except Exception:
+                pass
     return default_state()
 
 
 def save_state(state):
     try:
+        os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False, indent=2)
     except Exception:
@@ -310,7 +358,6 @@ def fetch_quote(sym):
         if sym in harem:
             d = harem[sym]
             return {"price": d["sell"], "buy": d["buy"], "sell": d["sell"], "chg_pct": 0.0, "wk_pct": 0.0}
-        # Yedek: Ons * USDTRY / 31.1035
         try:
             g = yf.Ticker("GC=F").history(period="5d")
             u = yf.Ticker("USDTRY=X").history(period="5d")
@@ -362,47 +409,64 @@ def fetch_candles(sym, tf):
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_fundamentals(sym):
     info = ALL_CATALOG[sym]
-    if info["group"] != "BIST 30":
-        return {}
+    out = {
+        "pe": None,
+        "pb": None,
+        "high52": None,
+        "low52": None,
+        "target_mean": None,
+        "target_high": None,
+        "target_low": None,
+    }
+    ticker = info["ticker"]
     try:
-        raw = yf.Ticker(info["ticker"]).info or {}
-        return {
-            "pe": raw.get("trailingPE"),
-            "pb": raw.get("priceToBook"),
-            "mcap": raw.get("marketCap"),
-            "high52": raw.get("fiftyTwoWeekHigh"),
-            "low52": raw.get("fiftyTwoWeekLow"),
-            "target_mean": raw.get("targetMeanPrice"),
-            "target_high": raw.get("targetHighPrice"),
-            "target_low": raw.get("targetLowPrice"),
-        }
+        t = yf.Ticker(ticker)
+        hist_1y = t.history(period="1y", interval="1d")
+        if hist_1y is not None and not hist_1y.empty:
+            out["high52"] = float(hist_1y["High"].max())
+            out["low52"] = float(hist_1y["Low"].min())
+        if info["group"] == "BIST 30":
+            raw = t.info or {}
+            out["pe"] = raw.get("trailingPE")
+            out["pb"] = raw.get("priceToBook")
+            out["target_mean"] = raw.get("targetMeanPrice")
+            out["target_high"] = raw.get("targetHighPrice")
+            out["target_low"] = raw.get("targetLowPrice")
     except Exception:
-        return {}
+        pass
+    return out
 
 
 def calc_levels(df):
     if df is None or df.empty or len(df) < 10:
         return None
+    closes = pd.Series(df["Close"]).astype(float)
     lows = df["Low"].values
     highs = df["High"].values
-    close = float(df["Close"].iloc[-1])
-    recent_low = float(np.min(lows[-20:]))
-    recent_high = float(np.max(highs[-20:]))
-    major_low = float(np.min(lows))
-    major_high = float(np.max(highs))
-    sma20 = float(pd.Series(df["Close"]).rolling(min(20, len(df))).mean().iloc[-1])
-    trend = "Yükseliş" if close >= sma20 else "Düşüş / Yatay"
+    close = float(closes.iloc[-1])
+
+    ema20 = float(closes.ewm(span=min(20, len(closes)), adjust=False).mean().iloc[-1])
+    ema50 = float(closes.ewm(span=min(50, len(closes)), adjust=False).mean().iloc[-1])
+    slope_20 = (close - float(closes.iloc[-min(20, len(closes))])) / float(closes.iloc[-min(20, len(closes))])
+
+    if close > ema20 and ema20 > ema50 and slope_20 > 0:
+        trend = "Yükseliş"
+    elif close < ema20 and slope_20 < 0:
+        trend = "Düşüş"
+    else:
+        trend = "Yatay / Tepki"
+
     return {
-        "support": recent_low,
-        "resistance": recent_high,
-        "major_support": major_low,
-        "major_resistance": major_high,
+        "support": float(np.min(lows[-min(20, len(lows)):])),
+        "resistance": float(np.max(highs[-min(20, len(highs)):])),
+        "major_support": float(np.min(lows)),
+        "major_resistance": float(np.max(highs)),
         "trend": trend,
     }
 
 
 def fmt_price(val, ccy="TRY"):
-    if val is None or val == 0:
+    if val is None or val == 0 or (isinstance(val, float) and np.isnan(val)):
         return "—"
     if ccy == "USD":
         return f"${val:,.2f}"
@@ -413,7 +477,7 @@ def fmt_price(val, ccy="TRY"):
 
 def tip_html(label, desc):
     return (
-        f'<span class="tip-wrap"><strong>{label}</strong>'
+        f'<span class="tip-wrap"><span class="stat-k">{label}</span>'
         f'<span class="tip-icon">?</span>'
         f'<span class="tip-box">{desc}</span></span>'
     )
@@ -466,16 +530,20 @@ def render_detail(sym):
     state = st.session_state.state
     info = ALL_CATALOG[sym]
     q = fetch_quote(sym)
+    is_fav = sym in state["favorites"]
 
-    c1, c2, c3 = st.columns([1.2, 4, 1.3])
-    with c1:
+    c_back, c_mid, c_fav = st.columns([1.3, 3.4, 1.4])
+    with c_back:
         if st.button("← Geri", use_container_width=True):
             st.session_state.selected_sym = None
             st.rerun()
-    with c2:
-        st.markdown(f"<div style='text-align:center'><b>{sym}</b><br><span style='font-size:0.75rem;color:#6B7280'>{info['name']}</span></div>", unsafe_allow_html=True)
-    with c3:
-        is_fav = sym in state["favorites"]
+    with c_mid:
+        st.markdown(
+            f"<div class='detail-title-wrap'><div class='detail-sym'>{sym}</div>"
+            f"<div class='detail-name'>{info['name']}</div></div>",
+            unsafe_allow_html=True,
+        )
+    with c_fav:
         if st.button("★ Favori" if is_fav else "☆ Ekle", type="primary" if is_fav else "secondary", use_container_width=True):
             if is_fav:
                 state["favorites"].remove(sym)
@@ -486,8 +554,8 @@ def render_detail(sym):
 
     cls = "pos" if q["chg_pct"] > 0 else ("neg" if q["chg_pct"] < 0 else "neu")
     st.markdown(
-        f"<div style='margin:6px 0 8px 0;'>"
-        f"<span style='font-size:1.65rem;font-weight:700;'>{fmt_price(q['price'], info['ccy'])}</span> "
+        f"<div style='margin:8px 0 6px 0;'>"
+        f"<span style='font-size:1.6rem;font-weight:700;'>{fmt_price(q['price'], info['ccy'])}</span> "
         f"<span class='{cls}' style='font-size:0.95rem;'>{q['chg_pct']:+.2f}%</span>"
         f"</div>",
         unsafe_allow_html=True,
@@ -496,7 +564,6 @@ def render_detail(sym):
     if "buy" in q and "sell" in q:
         st.caption(f"Harem Altın — Alış: {fmt_price(q['buy'], 'TRY')} | Satış: {fmt_price(q['sell'], 'TRY')}")
 
-    # Tek Mum Grafik + Zaman Dilimi Seçici
     tf = st.radio("Zaman Dilimi", ["1G", "1H", "1A", "6A", "1Y"], index=2, horizontal=True, label_visibility="collapsed")
     df = fetch_candles(sym, tf)
     if not df.empty:
@@ -514,8 +581,8 @@ def render_detail(sym):
             ]
         )
         fig.update_layout(
-            margin=dict(l=0, r=0, t=8, b=0),
-            height=260,
+            margin=dict(l=0, r=0, t=6, b=0),
+            height=250,
             xaxis_rangeslider_visible=False,
             plot_bgcolor="#FFFFFF",
             paper_bgcolor="#FFFFFF",
@@ -524,210 +591,14 @@ def render_detail(sym):
     else:
         st.info("Bu zaman dilimi için grafik verisi alınamadı.")
 
-    # Genel Piyasa İstatistikleri (Üstte)
     fund = fetch_fundamentals(sym)
-    st.markdown("#### Piyasa İstatistikleri")
-    m1, m2 = st.columns(2)
-    with m1:
-        st.markdown(f"{tip_html('52H Zirve', 'Son 52 haftanın en yüksek fiyatı.')}: {fmt_price(fund.get('high52'), info['ccy'])}", unsafe_allow_html=True)
-    with m2:
-        st.markdown(f"{tip_html('52H Dip', 'Son 52 haftanın en düşük fiyatı.')}: {fmt_price(fund.get('low52'), info['ccy'])}", unsafe_allow_html=True)
-
-    # Temel Çarpanlar (Altta: F/K, PD/DD)
-    st.markdown("#### Temel Çarpanlar")
-    f1, f2 = st.columns(2)
-    pe = f"{fund['pe']:.2f}" if fund.get("pe") else "—"
-    pb = f"{fund['pb']:.2f}" if fund.get("pb") else "—"
-    with f1:
-        st.markdown(f"{tip_html('F/K', 'Fiyat / Kazanç oranı. Şirketin yıllık kârının kaç katından işlem gördüğünü gösterir.')}: **{pe}**", unsafe_allow_html=True)
-    with f2:
-        st.markdown(f"{tip_html('PD/DD', 'Piyasa Değeri / Defter Değeri. Şirketin özkaynaklarına göre fiyatlamasını gösterir.')}: **{pb}**", unsafe_allow_html=True)
-
-    # Açılır Teknik Analiz Özeti (Destek, Direnç, Ana Destek/Direnç, 12 Ay Hedef Fiyat)
-    levels = calc_levels(df)
-    with st.expander("Teknik Analiz Özeti"):
-        if levels:
-            st.markdown(f"**Trend Durumu:** {levels['trend']}")
-            l1, l2 = st.columns(2)
-            l1.metric("Destek", fmt_price(levels["support"], info["ccy"]))
-            l2.metric("Direnç", fmt_price(levels["resistance"], info["ccy"]))
-            l3, l4 = st.columns(2)
-            l3.metric("Ana Destek", fmt_price(levels["major_support"], info["ccy"]))
-            l4.metric("Ana Direnç", fmt_price(levels["major_resistance"], info["ccy"]))
-
-        if fund.get("target_mean"):
-            st.markdown("---")
-            st.markdown(
-                f"**12 Ay Hedef Fiyat** &nbsp;|&nbsp; Güncel: **{fmt_price(q['price'], info['ccy'])}**",
-                unsafe_allow_html=True,
-            )
-            t1, t2, t3 = st.columns(3)
-            t1.metric("Düşük", fmt_price(fund.get("target_low"), info["ccy"]))
-            t2.metric("Ortalama", fmt_price(fund.get("target_mean"), info["ccy"]))
-            t3.metric("Yüksek", fmt_price(fund.get("target_high"), info["ccy"]))
-
-    # Alarm Ekleme (Yakınlık Alarmı)
-    with st.expander("Fiyat / Yakınlık Alarmı Kur"):
-        with st.form(f"alert_{sym}"):
-            target = st.number_input("Hedef Fiyat", min_value=0.0, value=float(round(q["price"] * 1.03, 2)) if q["price"] else 100.0, step=0.1)
-            pct = st.number_input("Yakınlık Payı (%)", min_value=0.1, max_value=10.0, value=1.0, step=0.1)
-            if st.form_submit_button("Alarmı Kaydet", use_container_width=True):
-                state["alerts"].append({"sym": sym, "target": target, "pct": pct, "active": True})
-                save_state(state)
-                st.success(f"{sym} için {target:.2f} (±%{pct}) alarmı kaydedildi.")
-
-
-# ---------------------------------------------------------------------------
-# LİSTE SATIRI BİLEŞENİ (Kompakt)
-# ---------------------------------------------------------------------------
-def render_asset_list(symbols, key_prefix):
-    if not symbols:
-        st.info("Bu listede henüz varlık yok.")
-        return
-    for sym in symbols:
-        info = ALL_CATALOG[sym]
-        q = fetch_quote(sym)
-        cls = "pos" if q["chg_pct"] > 0 else ("neg" if q["chg_pct"] < 0 else "neu")
-        c1, c2 = st.columns([4.2, 1.1])
-        with c1:
-            st.markdown(
-                f"""
-                <div class="asset-row">
-                    <div>
-                        <div class="asset-sym">{sym}</div>
-                        <div class="asset-name">{info['name']}</div>
-                    </div>
-                    <div>
-                        <div class="asset-price">{fmt_price(q['price'], info['ccy'])}</div>
-                        <div class="asset-chg {cls}">{q['chg_pct']:+.2f}%</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with c2:
-            st.write("")
-            if st.button("Aç", key=f"{key_prefix}_{sym}", use_container_width=True):
-                st.session_state.selected_sym = sym
-                st.rerun()
-
-
-# ---------------------------------------------------------------------------
-# ANA EKRAN
-# ---------------------------------------------------------------------------
-if st.session_state.selected_sym:
-    render_detail(st.session_state.selected_sym)
-    st.stop()
-
-open_now = is_market_open()
-pill_cls = "pill-open" if open_now else "pill-closed"
-pill_txt = "Piyasa Açık" if open_now else "Piyasa Kapalı • Son Fiyat"
-
-h1, h2 = st.columns([4.2, 0.9])
-with h1:
+    st.markdown("**Piyasa İstatistikleri**")
     st.markdown(
-        f"<div class='top-header'><span class='brand-title'>Ulu Yatırım</span>"
-        f"<span class='market-pill {pill_cls}'>{pill_txt}</span></div>",
-        unsafe_allow_html=True,
-    )
-with h2:
-    if st.button("🔍", use_container_width=True):
-        st.session_state.show_search = not st.session_state.show_search
-
-if st.session_state.show_search:
-    q_txt = st.text_input("Sembol veya şirket ara...", placeholder="Örn: THYAO, BTC, Gram").strip().upper()
-    if q_txt:
-        matches = [
-            s for s, meta in ALL_CATALOG.items()
-            if q_txt in s or q_txt in meta["name"].upper()
-        ]
-        render_asset_list(matches[:8], "search")
-
-# Portföy Özet Kartı (Üstte)
-total_val, total_unrl, total_rl, pf_rows = compute_portfolio_summary()
-pnl_cls = "pos" if total_unrl > 0 else ("neg" if total_unrl < 0 else "neu")
-st.markdown(
-    f"""
-    <div class="pnl-card">
-        <div class="pnl-label">Toplam Portföy Değeri &nbsp;|&nbsp; Gerçekleşmiş K/Z: {fmt_price(total_rl, 'TRY')}</div>
-        <div class="pnl-value">{fmt_price(total_val, 'TRY')}
-            <span class="{pnl_cls}" style="font-size:0.9rem;margin-left:6px;">{total_unrl:+,.2f} ₺</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-# Sekmeler
-tab_fav, tab_b30, tab_idx, tab_ast, tab_pf = st.tabs(
-    ["Favorilerim", "BIST 30", "Endeksler", "Varlıklar", "Elimdekiler"]
-)
-
-with tab_fav:
-    favs = st.session_state.state["favorites"]
-    if not favs:
-        st.info("Favorilerim ekranı boş. Üstteki arama butonundan veya diğer sekmelerden varlık açıp turuncu **Ekle** butonuna basabilirsin.")
-    else:
-        render_asset_list(favs, "fav")
-
-with tab_b30:
-    render_asset_list(list(BIST30.keys()), "b30")
-
-with tab_idx:
-    render_asset_list(list(INDICES.keys()), "idx")
-
-with tab_ast:
-    render_asset_list(list(ASSETS.keys()), "ast")
-
-with tab_pf:
-    state = st.session_state.state
-    with st.expander("Alım / Satım İşlemi Ekle (FIFO)"):
-        with st.form("trade_form"):
-            side = st.radio("İşlem", ["Alış", "Satış"], horizontal=True)
-            t_sym = st.selectbox("Varlık", list(BIST30.keys()) + list(ASSETS.keys()))
-            t_qty = st.number_input("Adet (Tam Sayı)", min_value=1, value=1, step=1)
-            t_price = st.number_input("Birim Fiyat", min_value=0.01, value=100.0, step=0.1)
-            if st.form_submit_button("İşlemi Kaydet", type="primary", use_container_width=True):
-                lots = state["lots"].setdefault(t_sym, [])
-                if side == "Alış":
-                    lots.append({"qty": int(t_qty), "price": float(t_price), "date": datetime.date.today().isoformat()})
-                    st.success(f"{t_sym}: {int(t_qty)} adet alış eklendi.")
-                else:
-                    rem = int(t_qty)
-                    realized = 0.0
-                    new_lots = []
-                    for lot in lots:
-                        if rem <= 0:
-                            new_lots.append(lot)
-                            continue
-                        take = min(rem, lot["qty"])
-                        realized += take * (float(t_price) - lot["price"])
-                        if lot["qty"] - take > 0:
-                            new_lots.append({"qty": lot["qty"] - take, "price": lot["price"], "date": lot["date"]})
-                        rem -= take
-                    state["lots"][t_sym] = new_lots
-                    state["realized_pnl"][t_sym] = state["realized_pnl"].get(t_sym, 0.0) + realized
-                    st.success(f"{t_sym}: Satış işlendi. Gerçekleşen K/Z: {realized:+,.2f} ₺")
-                save_state(state)
-                st.rerun()
-
-    if not pf_rows:
-        st.info("Henüz kayıtlı pozisyonun yok.")
-    else:
-        for r in pf_rows:
-            u_cls = "pos" if r["unrealized"] > 0 else ("neg" if r["unrealized"] < 0 else "neu")
-            st.markdown(
-                f"""
-                <div class="asset-row">
-                    <div>
-                        <div class="asset-sym">{r['sym']} <span style="font-size:0.72rem;color:#6B7280;font-weight:500;">({r['qty']} adet • Ort: {r['avg']:.2f})</span></div>
-                        <div class="asset-name">Günlük: {r['chg_pct']:+.2f}% • Haftalık: {r['wk_pct']:+.2f}% • Gerç. K/Z: {r['realized']:+,.2f} ₺</div>
-                    </div>
-                    <div>
-                        <div class="asset-price">{fmt_price(r['price'], ALL_CATALOG[r['sym']]['ccy'])}</div>
-                        <div class="asset-chg {u_cls}">{r['unrealized']:+,.2f} ₺</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        f"""
+        <div class="stat-grid">
+            <div class="stat-box">
+                {tip_html("52H Zirve", "Son 52 haftanın en yüksek fiyatı.")}
+                <div class="stat-v">{fmt_price(fund.get("high52"), info["ccy"])}</div>
+            </div>
+            <div class="stat-box">
+  
